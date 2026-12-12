@@ -209,6 +209,16 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     for (const item of [owner.locator('.home-timeline a').last(),owner.locator('.hnav')]) {
       await expect(item).toBeInViewport({ratio:1});
     }
+    for (const screen of ['junctions','brainstorm','teams','lantern','sprint']) {
+      await open(owner,screen);
+      const primary = await owner.locator('.progress-primary').boundingBox();
+      const rail = await owner.locator('.progress-rail').boundingBox();
+      expect(primary.width,screen + ' primary width').toBeGreaterThan(rail.width * 2);
+      if (screen === 'junctions' || screen === 'brainstorm') {
+        const board = await owner.locator('.canvas-scroll').boundingBox();
+        expect(board.height,screen + ' board height').toBeGreaterThan(633 * 0.6);
+      }
+    }
     await member.setViewportSize({width:1351,height:633});
     await expect(member.getByRole('button',{name:'Create account'})).toBeInViewport({ratio:1});
   } finally {
@@ -216,5 +226,6 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await memberContext.close();
   }
 });
+
 
 

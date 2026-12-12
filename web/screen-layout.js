@@ -56,6 +56,10 @@ export function mountScreen(screen, nav, panel, bar, status, workspace) {
     main.id = 'progress-main';
     main.parentElement.classList.add('progress-screen');
     hero.classList.add('progress-hero');
+    if (['brainstorm','junctions','teams','lantern','sprint'].includes(screen)) {
+      main.parentElement.classList.add('progress-focused-screen');
+      aside.remove();
+    }
     aside.id = 'progress-sidebar';
     celebration = screen === 'brainstorm' ? aside.querySelector('.party') : null;
     aside.replaceChildren();

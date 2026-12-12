@@ -95,10 +95,13 @@ async function run() {
   const layout = mountScreen(screen,nav,panel,bar,status,body);
   if (screen === 'home') panel.append(body);
   let content = body;
-  const useCard = (key, title) => {
+  const focusedScreen = ['brainstorm','junctions','teams','lantern','sprint'].includes(screen);
+  let primary = body;
+  let rail;
+  const useCard = (key, title, destination = primary) => {
     content = layout.slots[key] || element('section', undefined, {class:'progress-card'});
     content.replaceChildren(element('h2',title));
-    body.append(content);
+    destination.append(content);
   };
   let view;
   let edit;
@@ -270,7 +273,10 @@ async function run() {
     };
     if (isIdea) graphView = update;
     update();
-    if (!isIdea) list(kind, { complete:true, editable:false });
+    if (!isIdea) {
+      useCard('options','Decision options',rail);
+      list(kind, { complete:true, editable:false });
+    }
   }
   const timerKey = () => 'progress-timer-' + view.user.id;
   const timer = () => JSON.parse(localStorage.getItem(timerKey()) || 'null');
@@ -323,6 +329,12 @@ async function run() {
     const scroll = scroller ? [scroller.scrollLeft,scroller.scrollTop] : null;
     content = body;
     body.replaceChildren();
+    if (focusedScreen) {
+      body.classList.add('progress-focused-content');
+      primary = element('div',undefined,{class:'progress-primary'});
+      rail = element('div',undefined,{class:'progress-rail'});
+      body.append(primary,rail);
+    }
     status.textContent = '';
     switch (screen) {
       case 'home': {
@@ -356,7 +368,7 @@ async function run() {
         content.append(button('Open Junctions', () => go('junctions')),element('p',peers.length ?
           'With you: ' + [...new Set(peers.map(peer => peer.name))].join(', ') : 'Connecting to the board…',{'data-presence':''}));
         if (selectedBoard && !records('board').some(board => board.id === selectedBoard)) selectedBoard = '';
-        if (view.role !== 'viewer') content.append(form([field('title','Brainstorm title',{required:''})],'Start brainstorm', async data => {
+        if (view.role !== 'viewer') sidebar.firstElementChild.append(form([field('title','Brainstorm title',{required:''})],'Start brainstorm', async data => {
           const result = await act('save',{...data,kind:'board'});
           if (result) selectBoard(result.id);
         }));
@@ -424,7 +436,7 @@ async function run() {
           if (await act('save',{ kind:'focus',title:time.title,text:seconds + ' seconds',done:true })) { setTimer(null); render(); }
         }));
         updateClock();
-        useCard('sessions','Recorded sessions');
+        useCard('sessions','Recorded sessions',rail);
         list('focus',{editable:false});
         break;
       case 'lantern':
@@ -434,7 +446,7 @@ async function run() {
         useCard('experiments','Experiments');
         renderer('experiment','Experiment');
         list('experiment',{complete:true});
-        useCard('retrospective','Team retrospective');
+        useCard('retrospective','Team retrospective',rail);
         renderer('retrospective','Retrospective note');
         list('retrospective');
         break;
@@ -447,7 +459,7 @@ async function run() {
         list('journal');
         break;
       case 'teams': {
-        useCard('membership','Team access');
+        useCard('membership','Team access',rail);
         content.append(form([field('name','Team name',{required:''})],'Create team', data => act('create-space',data,'Team created.')),
           form([field('invite','Invite code',{value:invite ?? '',required:''})],'Join team', data => act('join',data,'Team joined.')));
         if (['owner','admin'].includes(view.role) && !view.spaces.find(item => item.id === view.space).personal) {
@@ -476,6 +488,7 @@ async function run() {
           button('View contributions', () => go('teams')));
         break;
     }
+    if (screen === 'brainstorm') rail.append(sidebar);
     if (scroll) {
       const next = panel.querySelector('.canvas-scroll');
       if (next) [next.scrollLeft,next.scrollTop] = scroll;

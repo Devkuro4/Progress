@@ -138,3 +138,76 @@
   [data-screen=home] .home-timeline { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .home-timeline h2 { overflow-wrap:anywhere; }
 }
+
+/* Keep tools and supporting records beside the main work area. */
+.progress-focused-screen .progress-hero {
+  padding:10px 16px !important;
+}
+.progress-focused-screen .progress-hero h1 {
+  font-size:clamp(23px,2.2vw,30px) !important;
+}
+.progress-focused-screen .progress-hero p {
+  font-size:14px;
+}
+.progress-focused-screen .progress-hero > div:has(button) {
+  margin-block:4px !important;
+}
+#progress-panel > .progress-focused-content {
+  grid-template-columns:minmax(0,1fr) clamp(215px,21vw,265px);
+  align-items:start;
+  gap:14px;
+}
+.progress-primary, .progress-rail {
+  display:grid;
+  min-width:0;
+  gap:14px;
+}
+.progress-rail #progress-sidebar {
+  width:auto !important;
+  padding:0 !important;
+  background:transparent !important;
+  border:0 !important;
+}
+.progress-rail .progress-card { padding:12px !important; }
+.progress-rail .progress-card h2 { font-size:18px; margin-bottom:8px; }
+.progress-rail .progress-card p { margin:4px 0 8px; overflow-wrap:anywhere; }
+.progress-rail form > :is(input, textarea, select) { width:100%; }
+#progress-panel .progress-focused-content .progress-card :is(button:not(.board-note),input,select,textarea) {
+  min-height:34px;
+  padding:4px 8px;
+  font-size:14px;
+  border-radius:8px;
+}
+#progress-panel .progress-focused-content .progress-card button { margin:2px 4px 2px 0; }
+#progress-panel .progress-focused-content .progress-card .board-note { margin:0; }
+#progress-panel .progress-focused-content .progress-card textarea { min-height:34px; height:34px; resize:vertical; }
+:is([data-screen=brainstorm],[data-screen=junctions]) .progress-primary > .progress-card {
+  padding:10px !important;
+}
+:is([data-screen=brainstorm],[data-screen=junctions]) .progress-primary h2 {
+  font-size:19px;
+  margin-bottom:6px;
+}
+:is([data-screen=brainstorm],[data-screen=junctions]) #progress-panel .progress-primary form {
+  gap:6px;
+  margin:4px 0;
+}
+:is([data-screen=brainstorm],[data-screen=junctions]) #progress-panel .progress-primary input[type=number] {
+  width:62px;
+}
+[data-screen=brainstorm] [data-presence] {
+  display:inline-block;
+  margin:0 6px;
+  font-size:13px;
+}
+:is([data-screen=brainstorm],[data-screen=junctions]) #progress-panel .canvas-scroll {
+  height:clamp(270px,calc(100dvh - 235px),880px);
+  max-height:none;
+  margin-top:6px;
+}
+@media (max-width:760px) {
+  #progress-panel > .progress-focused-content { grid-template-columns:minmax(0,1fr); }
+  :is([data-screen=brainstorm],[data-screen=junctions]) #progress-panel .canvas-scroll {
+    height:clamp(270px,52dvh,550px);
+  }
+}
