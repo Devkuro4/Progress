@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.progress-local.json*
+.env*
+.netlify/
+*.zip
+/test-results/
+/playwright-report/

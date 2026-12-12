@@ -1,0 +1,1 @@
+{"name":"progress-workspace","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"build":"node scripts/build.mjs","start":"node scripts/local.mjs","test":"node --test","test:browser":"playwright test"},"dependencies":{"@netlify/database":"^2.0.4","pg":"^8.16.0"},"devDependencies":{"@playwright/test":"^1.66.0"}}
