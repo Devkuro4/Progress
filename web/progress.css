@@ -75,17 +75,18 @@
 .home-briefing #progress-panel > div { gap:8px; }
 .home-briefing #progress-panel p { margin:6px 0; }
 .home-briefing [data-progress-status] { max-height:22dvh; overflow:auto; overflow-wrap:anywhere; }
-.home-timeline-title { margin:clamp(14px,3dvh,36px) 0 10px !important; }
+.home-timeline-title { width:100%; max-width:1400px; margin:clamp(14px,3dvh,36px) auto 10px !important; }
 [data-screen=home] .home-timeline {
-  --timeline-height:clamp(210px,38dvh,410px);
+  --timeline-height:clamp(228px,41dvh,410px);
   position:relative;
   width:100%;
+  max-width:1400px !important;
   height:var(--timeline-height) !important;
-  margin:0 0 12px !important;
+  margin:0 auto 12px !important;
 }
 [data-screen=home] .home-timeline > div {
   min-width:0 !important;
-  min-height:clamp(96px,16dvh,150px) !important;
+  min-height:clamp(108px,18dvh,150px) !important;
   top:5.85% !important;
   padding:clamp(10px,1.4vw,18px) !important;
 }

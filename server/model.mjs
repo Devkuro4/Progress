@@ -65,7 +65,8 @@ export function apply(state, sessionToken, action, input = {}) {
     return { space: space.id };
   }
   const spaces = Object.values(state.spaces).filter(item => own(item.members, user));
-  const space = input.space ? own(state.spaces, input.space) : spaces.find(item => item.personal);
+  const space = input.space ? own(state.spaces, input.space) :
+    spaces.find(item => item.demoKey && item.members[user] === 'owner') || spaces.find(item => item.personal);
   const role = space && own(space.members, user);
   if (!role) fail(403, 'You do not have access to this workspace.');
   const visible = item => privateKinds.has(item.kind) ? item.author === user : item.space === space.id;
