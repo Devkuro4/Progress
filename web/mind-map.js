@@ -1,6 +1,6 @@
 const size = 1200;
 const clamp = (n, max = 1000) => Math.round(Math.max(0, Math.min(max, n)));
-const colors = ['#FFE680','#FFB3CB','#A6EDE6','#CBC1FF','#FFD0A1'];
+const colors = ['var(--tint-notes)','var(--tint-delivery)','var(--tint-focus)','var(--tint-ideas)','var(--tint-decision)'];
 const make = (tag, className) => Object.assign(document.createElement(tag), {className});
 
 export function mindMap({ nodes, strokes, writable, board, onEdit, onMove, onDraw, onPointer, mode, style }) {
@@ -17,7 +17,7 @@ export function mindMap({ nodes, strokes, writable, board, onEdit, onMove, onDra
   ink.setAttribute('aria-hidden','true');
   const context = ink.getContext('2d');
   context.lineWidth = 3;
-  context.strokeStyle = '#48358d';
+  context.strokeStyle = '#52524E';
   context.lineCap = context.lineJoin = 'round';
   function draw(points) {
     if (points.length < 2) return;
