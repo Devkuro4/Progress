@@ -99,6 +99,9 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await submit(owner,'Idea','Build a prototype','Add idea');
     const node = page => app(page).getByRole('button',{name:'Build a prototype',exact:true});
     await expect(node(member)).toBeVisible();
+    await expect(node(member)).toHaveCSS('background-color','rgb(255, 230, 128)');
+    await expect(node(member)).toHaveCSS('border-radius','6px 6px 18px');
+    await expect(node(member)).toHaveCSS('box-shadow','rgb(27, 27, 47) 3px 5px 0px 0px');
 
     await node(owner).scrollIntoViewIfNeeded();
     const card = await node(owner).boundingBox();

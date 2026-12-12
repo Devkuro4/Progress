@@ -165,7 +165,7 @@ body[data-screen]:not([data-screen=confetti]) > div:first-child {
   box-shadow:var(--card-shadow);
 }
 .dock-tools a { justify-content:flex-start; }
-body :is(button,input:not([type=checkbox]),select,textarea,[data-progress-signup]) {
+body :is(button:not(.board-note),input:not([type=checkbox]),select,textarea,[data-progress-signup]) {
   font:inherit !important;
   box-sizing:border-box;
   min-height:44px !important;
@@ -177,7 +177,7 @@ body :is(button,input:not([type=checkbox]),select,textarea,[data-progress-signup
   color:var(--ink-primary) !important;
   background:var(--surface-subtle) !important;
 }
-body button { background:var(--surface-card) !important; cursor:pointer; font-weight:700 !important; }
+body button:not(.board-note) { background:var(--surface-card) !important; cursor:pointer; font-weight:700 !important; }
 body button[data-primary], body button[aria-pressed=true] { background:var(--accent-primary) !important; }
 body button[data-primary]:hover { background:var(--accent-hover) !important; }
 body button:not(.board-note):not(:disabled):hover { transform:translate(-2px,-2px); box-shadow:4px 4px 0 var(--ink-primary) !important; }
@@ -237,10 +237,7 @@ body .progress-field textarea { min-height:44px !important; height:44px; resize:
   background:transparent !important;
 }
 #progress-panel .canvas button.board-note {
-  min-height:86px !important;
-  color:var(--ink-primary) !important;
-  background:var(--note-color) !important;
-  box-shadow:var(--control-shadow) !important;
+  font-family:Schibsted Grotesk,sans-serif;
 }
 #progress-panel .edge { background:var(--ink-secondary); }
 #progress-panel .board-cursor { background:var(--tint-ideas); color:var(--ink-primary); border-color:var(--ink-primary); }

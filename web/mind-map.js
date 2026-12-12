@@ -1,6 +1,6 @@
 const size = 1200;
 const clamp = (n, max = 1000) => Math.round(Math.max(0, Math.min(max, n)));
-const colors = ['var(--tint-notes)','var(--tint-delivery)','var(--tint-focus)','var(--tint-ideas)','var(--tint-decision)'];
+const colors = ['#FFE680','#FFB3CB','#A6EDE6','#CBC1FF','#FFD0A1'];
 const make = (tag, className) => Object.assign(document.createElement(tag), {className});
 
 export function mindMap({ nodes, strokes, writable, board, onEdit, onMove, onDraw, onPointer, mode, style }) {
