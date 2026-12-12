@@ -56,7 +56,10 @@ export function mindMap({ nodes, strokes, writable, board, onEdit, onMove, onDra
   let points;
   const point = event => {
     const bounds = canvas.getBoundingClientRect();
-    return [clamp(event.clientX - bounds.left, size),clamp(event.clientY - bounds.top, size)];
+    return [
+      clamp((event.clientX - bounds.left) * size / bounds.width, size),
+      clamp((event.clientY - bounds.top) * size / bounds.height, size)
+    ];
   };
   const setPosition = (card, item) => Object.assign(card.style, {left:item.x + 'px',top:item.y + 'px'});
   for (const [index,item] of nodes.entries()) {

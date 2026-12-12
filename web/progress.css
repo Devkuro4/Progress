@@ -211,3 +211,28 @@
     height:clamp(270px,52dvh,550px);
   }
 }
+
+/* Scale the interface when space is limited without clipping long records. */
+body[data-screen]:not([data-screen=confetti]) > div:first-child {
+  --page-scale:clamp(.72,min(calc(100vw / 1100px),calc(100dvh / 760px)),1);
+  zoom:var(--page-scale);
+  min-height:calc(100dvh / var(--page-scale)) !important;
+}
+:is([data-screen=brainstorm],[data-screen=junctions]) #progress-panel .canvas-scroll {
+  position:relative;
+  container-type:size;
+  overflow:hidden;
+  height:clamp(295px,calc(100dvh - 145px),900px);
+  background:#fff8ec;
+}
+:is([data-screen=brainstorm],[data-screen=junctions]) #progress-panel .canvas-scroll > .canvas {
+  position:absolute !important;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%) scale(min(1,calc(100cqw / 1200px),calc(100cqh / 1200px)));
+}
+@media (max-width:760px) {
+  :is([data-screen=brainstorm],[data-screen=junctions]) #progress-panel .canvas-scroll {
+    height:clamp(295px,60dvh,620px);
+  }
+}

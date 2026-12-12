@@ -92,10 +92,12 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
 
     await node(owner).scrollIntoViewIfNeeded();
     const card = await node(owner).boundingBox();
-    await owner.mouse.move(card.x + 50,card.y + 40);
+    const scale = (await owner.locator('.canvas').boundingBox()).width / 1200;
+    const center = { x:card.x + card.width / 2,y:card.y + card.height / 2 };
+    await owner.mouse.move(center.x,center.y);
     await expect(member.locator('.board-cursor')).toHaveText('alex');
     await owner.mouse.down();
-    await owner.mouse.move(card.x + 228,card.y + 100,{steps:8});
+    await owner.mouse.move(center.x + 178 * scale,center.y + 60 * scale,{steps:8});
     await owner.mouse.up();
     await expect(node(member)).toHaveCSS('left','198px');
     await node(member).click();
@@ -114,12 +116,13 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
       ? owner.getByRole('region',{name:'Mind map',exact:true}) : owner.locator('.canvas-scroll');
     const visible = await viewport.boundingBox();
     const ink = await canvas.boundingBox();
-    const x = Math.max(visible.x,ink.x) + 60;
-    const y = Math.max(visible.y,ink.y) + 220;
-    const inkPoint = [Math.round(x-ink.x+20),Math.round(y-ink.y)];
+    const inkScale = ink.width / 1200;
+    const x = Math.max(visible.x,ink.x) + 60 * inkScale;
+    const y = Math.max(visible.y,ink.y) + 220 * inkScale;
+    const inkPoint = [Math.round((x-ink.x)/inkScale+20),Math.round((y-ink.y)/inkScale)];
     await owner.mouse.move(x,y);
     await owner.mouse.down();
-    await owner.mouse.move(x+100,y,{steps:10});
+    await owner.mouse.move(x+100*inkScale,y,{steps:10});
     await owner.mouse.up();
     await expect.poll(() => member.locator('.board-ink').evaluate((surface,[x,y]) =>
       surface.getContext('2d').getImageData(x,y,1,1).data[3],inkPoint)).toBeGreaterThan(0);
@@ -216,7 +219,13 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
       expect(primary.width,screen + ' primary width').toBeGreaterThan(rail.width * 2);
       if (screen === 'junctions' || screen === 'brainstorm') {
         const board = await owner.locator('.canvas-scroll').boundingBox();
-        expect(board.height,screen + ' board height').toBeGreaterThan(633 * 0.6);
+        const drawing = await owner.locator('.canvas').boundingBox();
+        expect(board.height,screen + ' board height').toBeGreaterThan(633 * 0.45);
+        await expect(owner.locator('.canvas-scroll')).toBeInViewport({ratio:1});
+        expect(drawing.x).toBeGreaterThanOrEqual(board.x);
+        expect(drawing.y).toBeGreaterThanOrEqual(board.y);
+        expect(drawing.x + drawing.width).toBeLessThanOrEqual(board.x + board.width);
+        expect(drawing.y + drawing.height).toBeLessThanOrEqual(board.y + board.height);
       }
     }
     await member.setViewportSize({width:1351,height:633});

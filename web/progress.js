@@ -96,6 +96,20 @@ async function run() {
   if (screen === 'home') panel.append(body);
   let content = body;
   const focusedScreen = ['brainstorm','junctions','teams','lantern','sprint'].includes(screen);
+  const boardScreen = screen === 'brainstorm' || screen === 'junctions';
+  function fitBoard() {
+    const stage = panel.querySelector('.canvas-scroll');
+    if (!stage) return;
+    const pageScale = Number(getComputedStyle(document.body.firstElementChild).zoom) || 1;
+    const top = stage.getBoundingClientRect().top + window.scrollY;
+    const available = (document.documentElement.clientHeight - top - 12) / pageScale;
+    stage.style.maxHeight = Math.max(120, Math.floor(available)) + 'px';
+  }
+  if (boardScreen) {
+    window.addEventListener('resize',fitBoard);
+    new ResizeObserver(fitBoard).observe(status);
+    document.fonts.ready.then(fitBoard);
+  }
   let primary = body;
   let rail;
   const useCard = (key, title, destination = primary) => {
@@ -269,6 +283,7 @@ async function run() {
         scroller.scrollLeft = scrollLeft;
         scroller.scrollTop = scrollTop;
       } else target.append(scroller);
+      fitBoard();
       showPeers(scroller.querySelector('.canvas'),peers);
     };
     if (isIdea) graphView = update;
@@ -489,6 +504,7 @@ async function run() {
         break;
     }
     if (screen === 'brainstorm') rail.append(sidebar);
+    if (boardScreen) fitBoard();
     if (scroll) {
       const next = panel.querySelector('.canvas-scroll');
       if (next) [next.scrollLeft,next.scrollTop] = scroll;
