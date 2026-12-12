@@ -15,6 +15,10 @@ export function mountScreen(screen, nav, panel, bar, status, workspace) {
     const hero = heading.closest('section');
     const briefing = original.get('Start my day')?.parentElement;
     const timeline = hero.nextElementSibling?.nextElementSibling;
+    hero.classList.add('home-hero');
+    briefing?.classList.add('home-briefing');
+    timeline?.classList.add('home-timeline');
+    timeline?.previousElementSibling.classList.add('home-timeline-title');
     sidebar = briefing;
     slots.greeting = heading.previousElementSibling;
     slots.cards = timeline;
@@ -50,6 +54,8 @@ export function mountScreen(screen, nav, panel, bar, status, workspace) {
     for (const sibling of [...titleRow.children]) if (sibling !== heading) sibling.remove();
     titleRow.append(Object.assign(document.createElement('p'), {textContent:descriptions[screen]}));
     main.id = 'progress-main';
+    main.parentElement.classList.add('progress-screen');
+    hero.classList.add('progress-hero');
     aside.id = 'progress-sidebar';
     celebration = screen === 'brainstorm' ? aside.querySelector('.party') : null;
     aside.replaceChildren();

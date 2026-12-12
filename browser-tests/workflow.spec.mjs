@@ -202,6 +202,15 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     }
     await member.setViewportSize({width:390,height:844});
     expect(await member.evaluate(() => document.documentElement.scrollWidth),'sign-in mobile width').toBeLessThanOrEqual(390);
+    await owner.goto(origin + '/confetti.html');
+    expect(await owner.evaluate(() => document.documentElement.scrollWidth),'confetti mobile width').toBeLessThanOrEqual(390);
+    await owner.setViewportSize({width:1351,height:633});
+    await open(owner,'home');
+    for (const item of [owner.locator('.home-timeline a').last(),owner.locator('.hnav')]) {
+      await expect(item).toBeInViewport({ratio:1});
+    }
+    await member.setViewportSize({width:1351,height:633});
+    await expect(member.getByRole('button',{name:'Create account'})).toBeInViewport({ratio:1});
   } finally {
     await ownerContext.close();
     await memberContext.close();
