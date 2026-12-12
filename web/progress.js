@@ -2,6 +2,7 @@ import { mountScreen } from './screen-layout.js';
 import { mindMap, showPeers } from './mind-map.js';
 
 const screen = document.body.dataset.screen;
+const routes = ['home','workspace','junctions','sprint','ship','lantern','harbor','teams','settings'];
 const route = name => name === 'signin' ? '/' : '/' + name + '.html';
 const byText = text => [...document.querySelectorAll('button, a')].find(node => node.textContent.trim() === text);
 
@@ -34,47 +35,12 @@ function select(name, label, choices) {
   for (const [id, title] of choices) node.append(element('option', title, { value:id }));
   return node;
 }
-function confirmAction(title, message) {
-  return new Promise(resolve => {
-    const dialog = element('dialog',undefined,{class:'progress-dialog','aria-label':title});
-    const cancel = button('Cancel',() => dialog.close('cancel'));
-    const confirm = button(title,() => dialog.close('confirm'));
-    confirm.classList.add('destructive-action');
-    dialog.append(element('h2',title),element('p',message),cancel,confirm);
-    dialog.addEventListener('close',() => {
-      const accepted = dialog.returnValue === 'confirm';
-      dialog.remove();
-      resolve(accepted);
-    },{once:true});
-    document.body.append(dialog);
-    dialog.showModal();
-    cancel.focus();
-  });
-}
 function form(fields, label, submit) {
   const node = element('form');
-  for (const input of fields) {
-    const name = input.getAttribute('aria-label');
-    const wrapper = element('label',undefined,{class:'progress-field'});
-    const feedback = element('span','',{class:'field-error',role:'alert'});
-    wrapper.append(element('span',name),input,feedback);
-    input.addEventListener('invalid',event => {
-      event.preventDefault();
-      feedback.textContent = input.validationMessage;
-      input.setAttribute('aria-invalid','true');
-      node.querySelector(':invalid')?.focus();
-    });
-    input.addEventListener('input',() => {
-      feedback.textContent = '';
-      input.removeAttribute('aria-invalid');
-    });
-    node.append(wrapper);
-  }
-  node.append(element('button', label, { type:'submit' }),element('p','',{class:'form-error',role:'alert'}));
+  node.append(...fields, element('button', label, { type:'submit' }));
   node.addEventListener('submit', async event => {
     event.preventDefault();
     const submitButton = node.querySelector('[type=submit]');
-    node.querySelector('.form-error').textContent = '';
     submitButton.disabled = true;
     try { await submit(Object.fromEntries(new FormData(node))); }
     finally { submitButton.disabled = false; }
@@ -89,13 +55,9 @@ if (screen === 'signin') {
   const password = document.querySelector('#password');
   email.autocomplete = 'email';
   password.autocomplete = 'current-password';
-  signin.dataset.primary = '';
-  signin.closest('section')?.classList.add('signin-content');
   const login = async action => {
     signin.disabled = signup.disabled = true;
     try {
-      if (!email.value || email.validity.typeMismatch) { email.focus(); throw new Error('Enter a valid email address.'); }
-      if (password.value.length < 8) { password.focus(); throw new Error('Enter at least eight password characters.'); }
       await request(action, { email:email.value, password:password.value });
       sessionStorage.removeItem('progress-space');
       const inviteCode = new URLSearchParams(location.search).get('invite');
@@ -121,12 +83,16 @@ if (screen === 'signin') {
 
 async function run() {
   const nav = document.querySelector('nav');
+  [...(nav?.querySelectorAll('a') || [])].forEach((link, index) => {
+    const name = (link.getAttribute('aria-label') || link.textContent.trim()).toLowerCase();
+    if (routes.includes(name)) link.href = route(name);
+    else if (routes[index]) link.href = route(routes[index]);
+  });
   const panel = element('section', undefined, { id:'progress-panel', 'aria-label':'Progress workspace' });
   const bar = element('div', undefined, { class:'progress-session' });
   const status = element('p', 'Loading workspace…', { role:'status', 'data-progress-status':'' });
   const body = element('div');
   const layout = mountScreen(screen,nav,panel,bar,status,body);
-  body.append(element('div','',{class:'progress-skeleton','aria-hidden':'true'}));
   if (screen === 'home') panel.append(body);
   let content = body;
   const focusedScreen = ['brainstorm','junctions','teams','lantern','sprint'].includes(screen);
@@ -136,8 +102,7 @@ async function run() {
     if (!stage) return;
     const pageScale = Number(getComputedStyle(document.body.firstElementChild).zoom) || 1;
     const top = stage.getBoundingClientRect().top + window.scrollY;
-    const padding = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock-clearance')) || 104;
-    const available = (document.documentElement.clientHeight - top - padding) / pageScale;
+    const available = (document.documentElement.clientHeight - top - 12) / pageScale;
     stage.style.maxHeight = Math.max(120, Math.floor(available)) + 'px';
   }
   if (boardScreen) {
@@ -238,8 +203,6 @@ async function run() {
     } catch (error) {
       if (error.status === 409) { edit = undefined; await refresh(true); }
       status.textContent = error.message;
-      const feedback = document.activeElement?.closest('form')?.querySelector('.form-error');
-      if (feedback) feedback.textContent = error.message;
     } finally { pending = false; }
   }
   const records = kind => view.records.filter(item => item.kind === kind &&
@@ -266,26 +229,9 @@ async function run() {
     content.append(controls);
   }
   function list(kind, { complete = false, editable = true } = {}) {
-    if (!records(kind).length) {
-      const messages = {
-        note:'Capture your first workspace note.',source:'Save a source to start the research library.',
-        decision:'Add an option to compare and vote on.',project:'Create a project to plan delivery.',
-        task:'Add a task to track what needs doing.',checkin:'Post a check-in to share progress.',
-        focus:'Completed focus sessions appear here.',experiment:'Start an experiment to try a new way of working.',
-        retrospective:'Add a note about what the team can improve.',wellbeing:'Check in privately about how you feel.',
-        journal:'Write a private entry to reflect on your day.'
-      };
-      const empty = element('div',messages[kind],{class:'progress-empty'});
-      const input = content.querySelector('form input[name=title]') ||
-        (kind === 'decision' ? primary.querySelector('form input[name=title]') : null);
-      if (input) empty.append(button('Create first item',() => input.focus()));
-      content.append(empty);
-      return;
-    }
     for (const item of records(kind).slice().reverse()) {
       const row = element('article', undefined, { class:'record' });
       row.append(element('strong', (item.done ? '✓ ' : '') + item.title));
-      if (item.done) row.append(element('span','✓ Completed',{class:'progress-badge progress-success'}));
       if (item.text) row.append(element('p', item.text));
       const linked = view.records.find(record => record.id === item.reference);
       if (linked) row.append(element('p', 'Linked to ' + linked.title));
@@ -306,18 +252,12 @@ async function run() {
     const isIdea = kind === 'idea';
     const items = records(kind);
     const closed = kind === 'idea' && records('board').find(board => board.id === selectedBoard)?.done;
-    const target = content;
-    let editor;
-    if (!closed && view.role !== 'viewer') {
-      useCard('map-editor',isIdea ? 'Idea details' : 'Option details',rail);
-      editor = content;
-    }
     if (!closed && view.role !== 'viewer') renderer(kind, kind === 'idea' ? 'Idea' : 'Decision option', record => {
       const index = items.length;
       return [field('x','Horizontal position',{ type:'number', min:0, max:1000, value:record?.x ?? 20 + index % 5 * 180 }),
         field('y','Vertical position',{ type:'number', min:0, max:1000, value:record?.y ?? 20 + Math.floor(index / 5) % 11 * 90 })];
     }, kind === 'idea' ? items : [...records('idea'), ...items]);
-    content = target;
+    const target = content;
     let previous = '';
     const update = () => {
       const nodes = records(kind);
@@ -337,12 +277,6 @@ async function run() {
         },
         onPointer:(x,y) => { pointer = {x,y}; }
       });
-      if (!nodes.length && !strokes.length) {
-        const empty = element('div',isIdea ? 'Add an idea or start drawing to build your mind map.' : 'Add an option to start your decision map.',{class:'board-empty'});
-        const input = editor?.querySelector('form input[name=title]');
-        if (input) empty.append(button(isIdea ? 'Create first idea' : 'Create first option',() => input.focus()));
-        scroller.append(empty);
-      }
       if (before) {
         const {scrollLeft,scrollTop} = before;
         before.replaceWith(scroller);
@@ -432,8 +366,7 @@ async function run() {
         [...(layout.slots.cards?.children || [])].filter(node => node.tagName === 'DIV').forEach((card,index) => {
           const [label,detail,to] = cards[index] || [];
           if (!to) { card.hidden = true; return; }
-          card.dataset.stage = to;
-          card.replaceChildren(element('h2',label),element('p',detail),element('a','Open ' + label + ' →',{href:route(to)}));
+          card.replaceChildren(element('h2',label),element('p',detail),element('a','Open ' + label,{href:route(to)}));
         });
         break;
       }
@@ -447,9 +380,7 @@ async function run() {
         break;
       case 'brainstorm':
         useCard('brainstorm','Live mind map');
-        const sessionCard = sidebar.firstElementChild;
-        sessionCard.append(button('Open Junctions', () => go('junctions')));
-        content.append(element('p',peers.length ?
+        content.append(button('Open Junctions', () => go('junctions')),element('p',peers.length ?
           'With you: ' + [...new Set(peers.map(peer => peer.name))].join(', ') : 'Connecting to the board…',{'data-presence':''}));
         if (selectedBoard && !records('board').some(board => board.id === selectedBoard)) selectedBoard = '';
         if (view.role !== 'viewer') sidebar.firstElementChild.append(form([field('title','Brainstorm title',{required:''})],'Start brainstorm', async data => {
@@ -468,12 +399,12 @@ async function run() {
         const share = new URL('/brainstorm.html',location.origin);
         share.searchParams.set('space',view.space);
         if (selectedBoard) share.searchParams.set('board',selectedBoard);
-        sessionCard.append(button('Copy board link', async () => {
+        content.append(button('Copy board link', async () => {
           try { await navigator.clipboard.writeText(share.href); status.textContent = 'Board link copied.'; }
           catch { status.textContent = share.href; }
         }));
         const current = records('board').find(board => board.id === selectedBoard);
-        if (current && (['owner','admin'].includes(view.role) || current.author === view.user.id) && view.role !== 'viewer') sessionCard.append(button(current.done ? 'Reopen brainstorm' : 'End brainstorm',
+        if (current && (['owner','admin'].includes(view.role) || current.author === view.user.id) && view.role !== 'viewer') content.append(button(current.done ? 'Reopen brainstorm' : 'End brainstorm',
           async () => {
             const result = await act('save',{id:current.id,done:!current.done,expected:current.updated});
             if (result && !current.done) {
@@ -547,11 +478,7 @@ async function run() {
         content.append(form([field('name','Team name',{required:''})],'Create team', data => act('create-space',data,'Team created.')),
           form([field('invite','Invite code',{value:invite ?? '',required:''})],'Join team', data => act('join',data,'Team joined.')));
         if (['owner','admin'].includes(view.role) && !view.spaces.find(item => item.id === view.space).personal) {
-          const inviteButton = button(view.invite ? 'Replace invite' : 'Create invite', async () => {
-            if (!view.invite || await confirmAction('Replace invite','The current invite link will stop working.')) act('invite',{});
-          });
-          if (view.invite) inviteButton.classList.add('destructive-action');
-          content.append(inviteButton);
+          content.append(button(view.invite ? 'Replace invite' : 'Create invite', () => act('invite',{})));
           if (view.invite) content.append(element('a','Open team invite link',{ href:'/teams.html?invite=' + view.invite }),
             field('copy-invite','Invite code',{value:view.invite,readonly:''}));
         }
@@ -577,15 +504,6 @@ async function run() {
         break;
     }
     if (screen === 'brainstorm') rail.append(sidebar);
-    const preferred = {
-      workspace:'Add note', brainstorm:'Add idea', junctions:'Add decision option', sprint:'Start',
-      ship:'Add task', lantern:'Add experiment', harbor:'Add wellbeing check-in', teams:'Create team', settings:'Save profile'
-    };
-    const controls = [...panel.querySelectorAll('button:not(.board-note)')];
-    const primaryAction = screen === 'home' ? layout.original.get('Start my day') :
-      controls.find(control => control.textContent === (edit ? 'Save changes' : preferred[screen])) ||
-      controls.find(control => control.type === 'submit');
-    if (primaryAction && !primaryAction.classList.contains('destructive-action')) primaryAction.dataset.primary = '';
     if (boardScreen) fitBoard();
     if (scroll) {
       const next = panel.querySelector('.canvas-scroll');

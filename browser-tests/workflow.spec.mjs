@@ -61,12 +61,6 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await owner.goto(origin);
     await signup(owner,'alex@progress-test-' + runId + '.test');
     await expect(owner.getByText('Welcome, alex')).toBeVisible();
-    const dock = owner.getByRole('navigation',{name:'Progress navigation'});
-    await expect(dock.locator(':scope > a')).toHaveCount(6);
-    await dock.getByText('More',{exact:true}).click();
-    await expect(dock.getByRole('link',{name:'Junctions',exact:true})).toBeVisible();
-    await owner.keyboard.press('Escape');
-    await expect(dock.getByRole('link',{name:'Junctions',exact:true})).toBeHidden();
     await app(owner).getByRole('button',{name:'Get workspace briefing'}).click();
     await expect(owner.locator('[data-progress-status]')).toContainText(process.env.PROGRESS_TEST_AI === '1' ? 'AI Gateway' : 'Workspace activity');
     await open(owner,'teams');
@@ -74,10 +68,6 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await expect(owner.locator('select[name=space] option:checked')).toHaveText('Studio Five ' + runId);
     await app(owner).getByRole('button',{name:'Create invite'}).click();
     const link = await app(owner).getByRole('link',{name:'Open team invite link'}).getAttribute('href');
-    await app(owner).getByRole('button',{name:'Replace invite',exact:true}).click();
-    await expect(owner.getByRole('dialog',{name:'Replace invite'})).toBeVisible();
-    await owner.getByRole('button',{name:'Cancel',exact:true}).click();
-    await expect(app(owner).getByRole('link',{name:'Open team invite link'})).toHaveAttribute('href',link);
     await member.goto(origin + link);
     await signup(member,'sam@progress-test-' + runId + '.test','teams');
     await app(member).getByRole('button',{name:'Join team',exact:true}).click();
@@ -99,9 +89,6 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await submit(owner,'Idea','Build a prototype','Add idea');
     const node = page => app(page).getByRole('button',{name:'Build a prototype',exact:true});
     await expect(node(member)).toBeVisible();
-    await expect(node(member)).toHaveCSS('background-color','rgb(255, 230, 128)');
-    await expect(node(member)).toHaveCSS('border-radius','6px 6px 18px');
-    await expect(node(member)).toHaveCSS('box-shadow','rgb(27, 27, 47) 3px 5px 0px 0px');
 
     await node(owner).scrollIntoViewIfNeeded();
     const card = await node(owner).boundingBox();

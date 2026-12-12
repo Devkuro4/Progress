@@ -10,11 +10,11 @@ for (const [index, frame] of frames.entries()) {
   const name = names[index];
   const html = frame[1].replace(/&(amp|quot|apos|lt|gt|#\d+|#x[0-9a-f]+);/gi, (_, value) =>
     value.startsWith('#') ? String.fromCodePoint(value[1] === 'x' ? parseInt(value.slice(2), 16) : Number(value.slice(1))) : entities[value]);
-  const controls = '<link rel="stylesheet" href="/progress.css"><link rel="stylesheet" href="/design-system.css">' +
+  const controls = '<link rel="stylesheet" href="/progress.css">' +
     (name === 'confetti' ? '' : '<script type="module" src="/progress.js"></script>');
   await writeFile('dist/' + (name === 'signin' ? 'index' : name) + '.html',
     html.replace('</head>', controls + '</head>').replace('<body>', '<body data-screen="' + name + '">'));
 }
-for (const name of ['progress.js', 'progress.css', 'design-system.css', 'screen-layout.js', 'mind-map.js']) await copyFile('web/' + name, 'dist/' + name);
+for (const name of ['progress.js', 'progress.css', 'screen-layout.js', 'mind-map.js']) await copyFile('web/' + name, 'dist/' + name);
 
 

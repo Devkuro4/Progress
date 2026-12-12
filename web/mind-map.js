@@ -17,7 +17,7 @@ export function mindMap({ nodes, strokes, writable, board, onEdit, onMove, onDra
   ink.setAttribute('aria-hidden','true');
   const context = ink.getContext('2d');
   context.lineWidth = 3;
-  context.strokeStyle = '#52524E';
+  context.strokeStyle = '#48358d';
   context.lineCap = context.lineJoin = 'round';
   function draw(points) {
     if (points.length < 2) return;

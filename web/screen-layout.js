@@ -1,22 +1,11 @@
 export function mountScreen(screen, nav, panel, bar, status, workspace) {
   const heading = document.querySelector('h1');
   const top = document.querySelector('header') || nav.parentElement;
-  const identity = document.createElement('div');
-  identity.className = 'progress-identity';
-  const brand = document.createElement('a');
-  brand.href = '/home.html';
-  brand.textContent = 'Progress';
-  identity.append(brand);
-  if (screen !== 'home') {
-    const breadcrumb = document.createElement('span');
-    const title = { brainstorm:'Live Brainstorm', junctions:'Junctions', sprint:'Sprint', ship:'Ship',
-      workspace:'Workspace', lantern:'Lantern', harbor:'Harbor', teams:'Teams', settings:'Settings' };
-    breadcrumb.textContent = 'Home / ' + title[screen];
-    identity.append(breadcrumb);
-  }
-  top.replaceChildren(identity,bar);
+  const workspaceButton = top.querySelector('button');
+  if (workspaceButton) workspaceButton.replaceWith(bar);
+  else top.append(bar);
   top.classList.add('progress-header');
-  mountDock(nav,screen);
+  if (screen === 'home') for (const child of top.children) if (child.tagName === 'SPAN') child.remove();
   const original = new Map([...document.querySelectorAll('button')].map(button => [button.textContent.trim(), button]));
   const slots = {};
   let canvas;
@@ -30,10 +19,6 @@ export function mountScreen(screen, nav, panel, bar, status, workspace) {
     briefing?.classList.add('home-briefing');
     timeline?.classList.add('home-timeline');
     timeline?.previousElementSibling.classList.add('home-timeline-title');
-    const main = document.createElement('main');
-    main.className = 'home-content';
-    hero.before(main);
-    main.append(hero,timeline.previousElementSibling,timeline);
     sidebar = briefing;
     slots.greeting = heading.previousElementSibling;
     slots.cards = timeline;
@@ -57,11 +42,11 @@ export function mountScreen(screen, nav, panel, bar, status, workspace) {
     const descriptions = {
       workspace:'Keep notes and sources together, then work through ideas with your team.',
       brainstorm:'Work on the same mind map with your teammates.',
-      junctions:'Compare and choose options',
+      junctions:'Compare options and turn a decision into a project.',
       sprint:'Set a focus goal and record the time you spend on it.',
       ship:'Plan projects, assign tasks and track delivery.',
-      lantern:'Review work and experiment',
-      harbor:'Check in and reflect',
+      lantern:'Review your recorded work and run improvement experiments.',
+      harbor:'Make a private check-in, write a journal entry or take a recovery break.',
       teams:'Manage membership and see what teammates contributed.',
       settings:'Manage your profile and workspace preferences.'
     };
@@ -70,7 +55,6 @@ export function mountScreen(screen, nav, panel, bar, status, workspace) {
     titleRow.append(Object.assign(document.createElement('p'), {textContent:descriptions[screen]}));
     main.id = 'progress-main';
     main.parentElement.classList.add('progress-screen');
-    main.parentElement.setAttribute('role','main');
     hero.classList.add('progress-hero');
     if (['brainstorm','junctions','teams','lantern','sprint'].includes(screen)) {
       main.parentElement.classList.add('progress-focused-screen');
@@ -105,39 +89,4 @@ export function mountScreen(screen, nav, panel, bar, status, workspace) {
     for (const action of actions) action.hidden = true;
   }
   return { slots, canvas, sidebar, original, celebration };
-}
-
-function mountDock(nav, screen) {
-  const core = [['home','Home'],['workspace','Workspace'],['sprint','Sprint'],
-    ['ship','Ship'],['teams','Teams'],['settings','Settings']];
-  const tools = [['brainstorm','Live Brainstorm'],['junctions','Junctions'],['lantern','Lantern'],['harbor','Harbor']];
-  const link = ([page,label]) => {
-    const destination = document.createElement('a');
-    destination.href = '/' + page + '.html';
-    destination.textContent = label;
-    if (page === screen) destination.setAttribute('aria-current','page');
-    return destination;
-  };
-  const disclosure = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.textContent = 'More';
-  if (tools.some(([page]) => page === screen)) summary.classList.add('current-tool');
-  const links = document.createElement('div');
-  links.className = 'dock-tools';
-  links.append(...tools.map(link));
-  disclosure.append(summary,links);
-  nav.classList.remove('pnav');
-  nav.classList.add('progress-dock');
-  nav.replaceChildren(...core.map(link),disclosure);
-  nav.setAttribute('aria-label','Progress navigation');
-  document.body.append(nav);
-  document.addEventListener('click',event => {
-    if (!disclosure.contains(event.target)) disclosure.open = false;
-  });
-  disclosure.addEventListener('keydown',event => {
-    if (event.key === 'Escape') {
-      disclosure.open = false;
-      summary.focus();
-    }
-  });
 }
