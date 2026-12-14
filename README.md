@@ -1,41 +1,44 @@
 # Progress
 
-Progress is a shared workspace for brainstorming, making decisions, planning delivery, focusing, and reviewing work. The source ZIP includes the original 12-screen export, the app, local and hosted server adapters, and automated tests.
+Progress connects visual notes, live brainstorming, decisions, delivery, focus, team collaboration, and personal reflection.
 
-## Run locally
+This version runs locally without Firebase, Google sign-in, Gemini, or any cloud credentials. The uploaded screens and their playful sticky-note styling are retained. Local accounts and data from the existing repository remain compatible.
 
-Use Node.js 22 or later. Run `npm start`, then open `http://127.0.0.1:8888`. The local server builds the app and saves data in `.progress-local.json`. Create an account to open a personal workspace. To try collaboration, create a team in Teams and use its invite link from a second browser profile.
+## Start
 
-## Work through the MVP
+Install Node.js 22 or newer, then run these commands in this folder:
 
-1. **Workspace** keeps notes and research sources. Start a brainstorm from the original Workspace toolbar.
-2. **Live brainstorm** supports named sessions, sticky notes, shared cursors, dragging, linked ideas, and freehand ink. Select a note to edit its title, details, position, or link. Use **Copy board link** to share with existing workspace members. End a session to make its work read only and reveal the original celebration.
-3. **Junctions** turns brainstorm ideas into options. Team members can vote on options. Mark the selected option complete and use **Plan in Ship**.
-4. **Ship** connects projects to decisions and tasks to projects. Assign tasks, record delivery, and post team check-ins. The delivery report uses current task status.
-5. **Sprint** records focus sessions. **Lantern** shows recorded work, tracks private experiments, and lets the team post retrospective notes.
-6. **Harbor** stores private wellbeing check-ins and journal entries and offers a recovery break. **Teams** shows contributions from shared ideas, completed tasks, and check-ins. Owners manage member roles.
+```
+npm install
+npm start
+```
 
-The build reuses the uploaded screen layouts, type, colors, navigation, hero actions, and original canvas styling. Live data replaces sample records in the active layouts. The original upload in `design/Progress___Screens.html` is preserved byte for byte. The original standalone confetti variant remains available at `/confetti.html`.
+Open **http://127.0.0.1:8888**. Create a local account or sign in with an existing account. Keep the terminal open. The server saves data to `.progress-local.json`, which must stay private and is excluded from Git.
+
+Read [LOCAL-SETUP.md](LOCAL-SETUP.md) for the complete setup, two-account testing instructions, supported features, and deployment preparation.
 
 ## Verify
 
-- `npm run build` generates the 12 screen routes in `dist/`.
-- `npm test` runs the HTTP integration test against a disposable local server. It checks persistence across restart, workspace permissions, private records, board isolation, revision conflicts, strokes, and voting.
-- `npm ci`, `npx playwright install chromium`, and `npm run test:browser` run the Chromium suite. It uses two separate browser contexts to test account creation, invitations, synchronized mind maps, decisions, delivery, check-ins, focus, reviews, Harbor privacy, roles, settings, and sign-out.
+```
+npm run check
+npm run build
+npm test
+npx playwright install chromium
+npm run test:browser
+```
 
-## Deploy on Netlify
+The browser suite uses two independent browser contexts to exercise the workflow. API tests cover saved data, restart persistence, private records, team permissions, authenticated collaboration, and compatibility with the original API.
 
-1. Import this source as a Git repository or link it with the Netlify CLI. Use the included `netlify.toml` and Node 22 or later. Deploy from source so Netlify bundles the API function alongside the generated HTML.
-2. The project includes the official Netlify Database package and a versioned migration under **netlify/database/migrations**. Netlify can provision the database and apply the migration during deployment. The function uses the database for its current deploy context.
-3. Optionally enable AI Gateway and set `PROGRESS_AI_MODEL` to a supported model. The function reads `OPENAI_BASE_URL` and `OPENAI_API_KEY` from its environment. The Home briefing can send up to 20 open task titles to the model. It falls back to workspace task counts when the gateway is unavailable. Private entries are excluded.
-4. Set **PROGRESS_TEST_URL** to the dedicated deployment HTTPS URL and **PROGRESS_TEST_AI** to **1**, then run **npm run test:browser**. The suite creates two synthetic accounts and a team on the target site.
+## Architecture
 
-[Netlify Database tooling](https://docs.netlify.com/build/data-and-storage/netlify-database/tooling/) · [AI Gateway overview](https://docs.netlify.com/build/ai-gateway/overview/)
+- Root HTML files and `src/`: the uploaded interface, built with Vite.
+- `src/lib/localAuth.ts` and `localService.ts`: local authentication and data subscriptions.
+- `server/local-model.mjs`: local data adapter, validation, and permission checks.
+- `scripts/local-app.mjs`: local HTTP server, JSON persistence, and authenticated WebSocket rooms.
+- `server/model.mjs` and `server/api.mjs`: original data model and compatible HTTP API.
+- `web/`, `scripts/build.mjs`, and `design/Progress___Screens.html`: retained earlier implementation and original design reference.
+- `netlify/` and `db/`: earlier deployment files retained for the future hosting migration.
 
-## Limits
+AI generation and GitHub activity are explicitly unavailable in local mode. Basic activity briefings work without AI. Collaboration updates saved records approximately every 0.7 seconds and shares cursors and round/focus timers through local WebSockets. Changes to the same record use the most recent save. This is a single-process local server.
 
-- Mind maps poll for saved changes about every 800 ms in an active tab. Presence updates about every 700 ms and expires after five seconds. A drag or stroke is shared on release, and competing edits to the same note are revision-checked. Simultaneous text editing and streaming in-progress ink are outside this MVP.
-- Local persistence supports a single server process per data file. The hosted adapter serializes writes in one PostgreSQL row, which is sized for a small team demo. The active focus timer stays in the browser until the session is saved.
-- Sign-in uses email and password. Google sign-in, password recovery, email verification, and email delivery are outside this MVP. An invite code remains valid until a team manager replaces it.
-- Research comparison, advanced analytics, and direct messages are outside this MVP. The hosted database and AI Gateway require live site provisioning to verify end to end.
-
+Netlify Database, AI Gateway, and an appropriate hosted collaboration transport still need to be connected and tested before deployment. The retained Netlify function supports the earlier API and does not yet handle the new local routes. Nothing in `npm start` provisions or deploys cloud services.

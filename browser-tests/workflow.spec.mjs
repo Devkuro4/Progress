@@ -38,6 +38,7 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
   const memberContext = await browser.newContext();
   const owner = await ownerContext.newPage();
   const member = await memberContext.newPage();
+  owner.setDefaultTimeout(12000);member.setDefaultTimeout(12000);
   const errors = [];
   for (const page of [owner,member]) page.on('pageerror',error => errors.push(error.message));
   const app = page => page.locator('#progress-panel');
@@ -48,7 +49,7 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
   const signup = async (page,email,landing = 'home') => {
     await page.locator('#email').fill(email);
     await page.locator('#password').fill(testPassword);
-    await page.getByRole('button',{name:'Create account',exact:true}).click();
+    await page.getByRole('button',{name:'Create local account',exact:true}).click();
     await expect(page).toHaveURL(new RegExp('/' + landing + '\\.html'));
     await expect(page.locator('select[name=space]')).toBeVisible();
   };
@@ -77,7 +78,7 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await owner.getByRole('button',{name:'New note',exact:true}).click();
     await expect(app(owner).getByRole('textbox',{name:'Note',exact:true})).toBeFocused();
     await submit(owner,'Note','Interview notes','Add note');
-    await expect(app(owner).getByText('Interview notes')).toBeVisible();
+    await expect(app(owner).getByRole('strong').filter({hasText:'Interview notes'})).toBeVisible();
     await owner.getByRole('button',{name:'Start live brainstorm',exact:true}).click();
     await expect(owner).toHaveURL(/brainstorm\.html/);
     await submit(owner,'Brainstorm title','Demo planning','Start brainstorm');
@@ -86,6 +87,12 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await member.getByLabel('Brainstorm session').selectOption({label:'Demo planning'});
     await expect(owner.locator('[data-presence]')).toHaveText('With you: sam');
     await expect(member.locator('[data-presence]')).toHaveText('With you: alex');
+    await app(owner).getByRole('button',{name:'Start timed round',exact:true}).click();
+    await expect(member.locator('[data-round-clock]')).toContainText('Rapid ideation');
+    await app(member).getByRole('button',{name:'Stop round',exact:true}).click();
+    await expect(owner.locator('[data-round-clock]')).toHaveCount(0);
+    await app(owner).getByRole('button',{name:'Cluster & connect (AI)',exact:true}).click();
+    await expect(owner.locator('[data-progress-status]')).toContainText('AI is not configured in local mode');
     await submit(owner,'Idea','Build a prototype','Add idea');
     const node = page => app(page).getByRole('button',{name:'Build a prototype',exact:true});
     await expect(node(member)).toBeVisible();
@@ -109,7 +116,7 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await app(owner).getByRole('button',{name:'Add idea',exact:true}).click();
     await expect(member.locator('.edge')).toHaveCount(1);
 
-    await app(owner).getByRole('button',{name:'Draw',exact:true}).click();
+    await app(owner).getByRole('button',{name:'Draw mode',exact:true}).click();
     const canvas = owner.locator('.canvas');
     await owner.locator('.canvas-scroll').scrollIntoViewIfNeeded();
     const viewport = await owner.getByRole('region',{name:'Mind map',exact:true}).count()
@@ -144,14 +151,14 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await app(owner).getByRole('button',{name:'Complete',exact:true}).click();
     await app(owner).getByRole('button',{name:'Plan in Ship',exact:true}).click();
 
-    const roadmap = app(owner).getByRole('heading',{name:'Roadmap',exact:true}).locator('..');
+    const roadmap = app(owner).getByRole('heading',{name:'Roadmap, milestones & goals',exact:true}).locator('..');
     await roadmap.getByRole('textbox',{name:'Project',exact:true}).fill('Hackathon demo');
     await roadmap.getByLabel('Link to',{exact:true}).selectOption({label:'Prototype first'});
     await roadmap.getByRole('button',{name:'Add project',exact:true}).click();
-    await expect(roadmap.getByText('Hackathon demo')).toBeVisible();
-    const tasks = app(owner).getByRole('heading',{name:'Tasks',exact:true}).locator('..');
+    await expect(roadmap.getByRole('strong').filter({hasText:'Hackathon demo'})).toBeVisible();
+    const tasks = app(owner).getByRole('heading',{name:'Tasks & dependencies',exact:true}).locator('..');
     await tasks.getByRole('textbox',{name:'Task',exact:true}).fill('Build the demo');
-    await tasks.getByLabel('Assignee',{exact:true}).selectOption({label:'sam'});
+    await tasks.getByRole('checkbox',{name:'sam',exact:true}).check();
     await tasks.getByLabel('Link to',{exact:true}).selectOption({label:'Hackathon demo'});
     await tasks.getByRole('button',{name:'Add task',exact:true}).click();
     await expect(tasks.getByText('Assigned to sam')).toBeVisible();
@@ -159,8 +166,8 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     const task = app(member).locator('article').filter({hasText:'Build the demo'});
     await task.getByRole('button',{name:'Complete',exact:true}).click();
     await expect(app(owner).getByText('✓ Build the demo')).toBeVisible();
-    await submit(member,'Check-in','Demo complete','Add check-in');
-    await expect(app(owner).getByText('Demo complete')).toBeVisible();
+    await submit(member,'Daily check-in (update / plan / blocker)','Demo complete','Add daily check-in (update / plan / blocker)');
+    await expect(app(owner).getByRole('strong').filter({hasText:'Demo complete'})).toBeVisible();
 
     await open(member,'sprint');
     await submit(member,'Focus goal','Rehearse presentation','Start');
@@ -169,23 +176,31 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     await app(member).getByRole('button',{name:'Finish',exact:true}).click();
     await expect(app(member).getByText('✓ Rehearse presentation')).toBeVisible();
     await open(member,'lantern');
-    await expect(app(member).getByText(/1 focus sessions logged/)).toBeVisible();
-    await submit(member,'Experiment','Shorter rehearsals','Add experiment');
-    await expect(app(member).getByText('Shorter rehearsals')).toBeVisible();
+    await expect(app(member).getByText(/1 sessions/)).toBeVisible();
+    await submit(member,'Experiment or habit','Shorter rehearsals','Add experiment');
+    await expect(app(member).getByRole('strong').filter({hasText:'Shorter rehearsals'})).toBeVisible();
     await submit(member,'Retrospective note','Keep rehearsal blocks short','Add retrospective note');
     await open(owner,'lantern');
-    await expect(app(owner).getByText('Keep rehearsal blocks short')).toBeVisible();
+    await expect(app(owner).getByRole('strong').filter({hasText:'Keep rehearsal blocks short'})).toBeVisible();
     await open(member,'harbor');
     await submit(member,'Journal entry','Private rehearsing reflection','Add journal entry');
-    await expect(app(member).getByText('Private rehearsing reflection')).toBeVisible();
+    await expect(app(member).getByRole('strong').filter({hasText:'Private rehearsing reflection'})).toBeVisible();
     await submit(member,'Wellbeing check-in','Calm after practice','Add wellbeing check-in');
-    await expect(app(member).getByText('Calm after practice')).toBeVisible();
+    await expect(app(member).getByRole('strong').filter({hasText:'Calm after practice'})).toBeVisible();
     await open(owner,'harbor');
-    await expect(app(owner).getByText('Private rehearsing reflection')).toHaveCount(0);
-    await expect(app(owner).getByText('Calm after practice')).toHaveCount(0);
+    await expect(app(owner).getByRole('strong').filter({hasText:'Private rehearsing reflection'})).toHaveCount(0);
+    await expect(app(owner).getByRole('strong').filter({hasText:'Calm after practice'})).toHaveCount(0);
 
     await open(owner,'teams');
-    await expect(app(owner).getByText(/sam · member · 0 ideas · 1 tasks completed · 1 check-ins/)).toBeVisible();
+    await expect(app(owner).locator('article').filter({hasText:'sam · member'})).toContainText('1 delivered');
+    await app(owner).getByRole('button',{name:'Messaging & Announcements',exact:true}).click();
+    await open(member,'teams');
+    await app(member).getByRole('button',{name:'Messaging & Announcements',exact:true}).click();
+    await submit(owner,'Message #general','Ready for the demo','Send message');
+    await expect(app(member).getByText('Ready for the demo',{exact:true})).toBeVisible();
+    await submit(member,'Direct message alex','Private handover','Send DM');
+    await expect(app(owner).getByText('Private handover',{exact:true})).toBeVisible();
+    await app(owner).getByRole('button',{name:/Members & Depts/}).click();
     await app(owner).getByLabel('Role for sam',{exact:true}).selectOption('viewer');
     await app(owner).getByRole('button',{name:'Update role',exact:true}).click();
     await expect(app(owner).getByText(/sam · viewer/)).toBeVisible();
@@ -214,6 +229,8 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
     }
     for (const screen of ['junctions','brainstorm','teams','lantern','sprint']) {
       await open(owner,screen);
+      await expect(owner.locator('.progress-primary'),screen + ' primary loaded').toBeVisible();
+      await expect(owner.locator('.progress-rail'),screen + ' sidebar loaded').toBeVisible();
       const primary = await owner.locator('.progress-primary').boundingBox();
       const rail = await owner.locator('.progress-rail').boundingBox();
       expect(primary.width,screen + ' primary width').toBeGreaterThan(rail.width * 2);
@@ -229,12 +246,9 @@ test('two teammates brainstorm, decide, deliver and review in the original scree
       }
     }
     await member.setViewportSize({width:1351,height:633});
-    await expect(member.getByRole('button',{name:'Create account'})).toBeInViewport({ratio:1});
+    await expect(member.getByRole('button',{name:'Create local account'})).toBeInViewport({ratio:1});
   } finally {
-    await ownerContext.close();
-    await memberContext.close();
+    await ownerContext.close().catch(()=>{});
+    await memberContext.close().catch(()=>{});
   }
 });
-
-
-

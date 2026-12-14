@@ -1,0 +1,135 @@
+export interface MountedScreen {
+  slots: Record<string, HTMLElement>;
+  canvas: HTMLElement | undefined;
+  sidebar: HTMLElement;
+  original: Map<string, HTMLButtonElement>;
+  celebration: HTMLElement | null;
+}
+
+export function mountScreen(
+  screen: string,
+  nav: HTMLElement | null,
+  panel: HTMLElement,
+  bar: HTMLElement,
+  status: HTMLElement,
+  workspace: HTMLElement
+): MountedScreen {
+  const heading = document.querySelector('h1')!;
+  const top = document.querySelector('header') || nav!.parentElement!;
+  const workspaceButton = top.querySelector('button');
+  if (workspaceButton) workspaceButton.replaceWith(bar);
+  else top.append(bar);
+  top.classList.add('progress-header');
+
+  if (screen === 'home') {
+    for (const child of [...top.children]) {
+      if (child.tagName === 'SPAN') child.remove();
+    }
+  }
+
+  const original = new Map<string, HTMLButtonElement>(
+    [...document.querySelectorAll('button')].map((button) => [button.textContent?.trim() || '', button])
+  );
+  const slots: Record<string, HTMLElement> = {};
+  let canvas: HTMLElement | undefined;
+  let sidebar: HTMLElement;
+  let celebration: HTMLElement | null = null;
+
+  if (screen === 'home') {
+    const hero = heading.closest('section')!;
+    const briefing = original.get('Start my day')?.parentElement!;
+    const timeline = hero.nextElementSibling?.nextElementSibling as HTMLElement | null;
+    hero.classList.add('home-hero');
+    briefing?.classList.add('home-briefing');
+    timeline?.classList.add('home-timeline');
+    timeline?.previousElementSibling?.classList.add('home-timeline-title');
+    sidebar = briefing;
+    slots.greeting = heading.previousElementSibling as HTMLElement;
+    if (timeline) slots.cards = timeline;
+    briefing?.querySelector('p')?.remove();
+    const next = original.get('Start my day');
+    if (next) next.before(status, panel);
+    else hero.append(status, panel);
+  } else {
+    const aside = document.querySelector('aside')!;
+    const main = aside.previousElementSibling as HTMLElement;
+    const [hero, ...cards] = [...main.children] as HTMLElement[];
+
+    const items: Record<string, Record<string, number>> = {
+      workspace: { notes: 2, research: 1 },
+      sprint: { focus: 1, sessions: 2 },
+      ship: { projects: 1, tasks: 2 },
+      lantern: { review: 1, experiments: 3 },
+      harbor: { wellbeing: 0, journal: 1 },
+      teams: { members: 1 },
+      settings: { profile: 1 },
+    };
+
+    const descriptions: Record<string, string> = {
+      workspace: 'Keep notes and sources together, then work through ideas with your team.',
+      brainstorm: 'Work on the same mind map with your teammates.',
+      junctions: 'Compare options and turn a decision into a project.',
+      sprint: 'Set a focus goal and record the time you spend on it.',
+      ship: 'Plan projects, assign tasks and track delivery.',
+      lantern: 'Review your recorded work and run improvement experiments.',
+      harbor: 'Make a private check-in, write a journal entry or take a recovery break.',
+      teams: 'Manage membership and see what teammates contributed.',
+      settings: 'Manage your profile and workspace preferences.',
+    };
+
+    const titleRow = heading.parentElement!;
+    for (const sibling of [...titleRow.children]) {
+      if (sibling !== heading) sibling.remove();
+    }
+    titleRow.append(
+      Object.assign(document.createElement('p'), { textContent: descriptions[screen] || '' })
+    );
+
+    main.id = 'progress-main';
+    main.parentElement!.classList.add('progress-screen');
+    hero.classList.add('progress-hero');
+
+    if (['brainstorm', 'junctions', 'teams', 'lantern', 'sprint'].includes(screen)) {
+      main.parentElement!.classList.add('progress-focused-screen');
+      aside.remove();
+    }
+
+    aside.id = 'progress-sidebar';
+    celebration = screen === 'brainstorm' ? aside.querySelector('.party') : null;
+    aside.replaceChildren();
+    sidebar = aside;
+
+    for (const [key, index] of Object.entries(items[screen] || {})) {
+      const originalCard = cards[index];
+      const card = originalCard?.style.borderWidth
+        ? (originalCard.cloneNode(false) as HTMLElement)
+        : document.createElement('section');
+      card.removeAttribute('id');
+      card.classList.add('progress-card');
+      slots[key] = card;
+    }
+
+    if (['brainstorm', 'junctions'].includes(screen)) {
+      const originalCanvas =
+        cards.find(
+          (card) => card.style.position === 'relative' && card.style.overflow === 'hidden'
+        ) || cards.at(-1);
+      canvas = originalCanvas?.cloneNode(false) as HTMLElement | undefined;
+      if (canvas) {
+        canvas.removeAttribute('id');
+        canvas.style.height = '';
+        canvas.style.overflow = '';
+        canvas.style.flex = '';
+        canvas.style.position = '';
+      }
+    }
+
+    main.replaceChildren(hero, status, panel);
+    panel.append(workspace);
+    aside.classList.add('progress-aside');
+    const actions = [...hero.querySelectorAll('button')];
+    for (const action of actions) action.hidden = true;
+  }
+
+  return { slots, canvas, sidebar, original, celebration };
+}
