@@ -1,9 +1,11 @@
-interface Timestamp { toMillis():number; toDate():Date }
+interface Timestamp { toMillis(): number; toDate(): Date }
 
 export type ScreenId =
+  | 'signin'
   | 'home'
   | 'workspace'
   | 'brainstorm'
+  | 'confetti'
   | 'junctions'
   | 'sprint'
   | 'ship'
@@ -24,12 +26,19 @@ export type RecordKind =
   | 'stroke'
   | 'board_summary'
   | 'decision'
+  | 'criterion'
+  | 'fact'
+  | 'assumption'
+  | 'risk'
   | 'project'
   | 'task'
+  | 'milestone'
   | 'goal'
   | 'blocker'
   | 'checkin'
   | 'retrospective'
+  | 'habit'
+  | 'distraction'
   | 'announcement'
   | 'event'
   | 'sprint_room'
@@ -42,11 +51,26 @@ export interface Point2D {
   y: number;
 }
 
+export interface UserPreferences {
+  briefingTime?: string;
+  defaultSpaceId?: string;
+  theme?: 'light' | 'warm' | 'contrast';
+  keepHarborPrivate?: boolean;
+  shareActivity?: boolean;
+  showEvidence?: boolean;
+  aiAdvisory?: boolean;
+  dailyBriefing?: boolean;
+  blockerAlerts?: boolean;
+  weeklyLantern?: boolean;
+  accountabilitySharePlan?: boolean;
+}
+
 export interface UserPublicProfile {
   uid: string;
   displayName: string;
   initials: string;
   accentColor: string;
+  preferences?: UserPreferences;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -56,7 +80,18 @@ export interface UserSpaceMembershipIndex {
   spaceName: string;
   personal: boolean;
   ownerId: string;
+  demoKey?: string;
   joinedAt?: Timestamp;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorId: string;
+  actorName: string;
+  actorInitials: string;
+  actorColor: string;
+  summary: string;
+  createdAt?: Timestamp;
 }
 
 export interface WorkspaceSpace {
@@ -66,6 +101,9 @@ export interface WorkspaceSpace {
   ownerId: string;
   inviteCode: string;
   githubRepo?: string;
+  calendarConnected?: boolean;
+  demoKey?: string;
+  auditLog?: AuditLogEntry[];
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -74,12 +112,14 @@ export interface WorkspaceMember {
   uid: string;
   displayName: string;
   initials: string;
+  accentColor?: string;
   role: WorkspaceRole;
   inviteCodeUsed: string;
   department?: string;
   skills?: string;
   responsibilities?: string;
   availability?: MemberAvailability;
+  statusNote?: string;
   joinedAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -100,8 +140,41 @@ export interface BrainstormBoard {
   done: boolean;
   authorId: string;
   authorName: string;
+  text?: string;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
+}
+
+export interface RecordMeta {
+  subType?: string;
+  sourceType?: string;
+  position?: string;
+  cost?: string;
+  confidence?: number;
+  weight?: 'high' | 'medium' | 'low';
+  scores?: Record<string, number>;
+  priority?: 'High' | 'Medium' | 'Low';
+  status?: 'To do' | 'In progress' | 'Blocked' | 'Done' | 'Shipped' | 'Next' | 'Planned';
+  dependsOn?: string;
+  startWeek?: number;
+  spanWeeks?: number;
+  progress?: number;
+  rating?: number;
+  baselineRating?: number;
+  distractions?: number;
+  plannedMinutes?: number;
+  actualMinutes?: number;
+  confirmed?: boolean;
+  explanation?: string;
+  streak?: string;
+  question?: string;
+  optionCode?: string;
+  leaning?: boolean;
+  shared?: boolean;
+  facts?: string[];
+  assumptions?: string[];
+  day?: string;
+  [key: string]: unknown;
 }
 
 export interface WorkspaceRecord {
@@ -126,6 +199,7 @@ export interface WorkspaceRecord {
   y: number;
   color: string;
   points: Point2D[];
+  meta?: RecordMeta;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -174,10 +248,11 @@ export interface DirectMessage {
 
 export interface HarborEntry {
   id: string;
-  kind: 'wellbeing' | 'journal';
+  kind: 'wellbeing' | 'journal' | 'recovery' | 'distraction';
   title: string;
   text: string;
   mood: string;
+  meta?: RecordMeta;
   authorId: string;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
@@ -190,6 +265,11 @@ export interface SprintSession {
   durationSeconds: number;
   targetMinutes: number;
   spaceId: string;
+  taskId?: string;
+  projectTitle?: string;
+  mode?: 'solo' | 'group' | 'adaptive';
+  rating?: number;
+  distractions?: number;
   authorId: string;
   completed: boolean;
   createdAt?: Timestamp;
@@ -201,6 +281,9 @@ export interface ExperimentEntry {
   title: string;
   text: string;
   done: boolean;
+  progress?: number;
+  rating?: number;
+  baselineRating?: number;
   authorId: string;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;

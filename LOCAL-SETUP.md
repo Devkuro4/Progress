@@ -47,4 +47,6 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The original `web/` and design export are retained for comparison; the active interface is now `src/` and the twelve root HTML screens from the uploaded ZIP. The original HTTP API is retained for data compatibility.
+The original `web/` and design export are retained for comparison; the active interface is `src/screens/` and the existing twelve root HTML screens. The original HTTP API is retained for data compatibility. The newer ZIP's empty React starter and cloud-only dependencies were excluded.
+
+The workspace menu can load the design demo explicitly. Existing data is never replaced by the demo loader. Demo private entries stay in the demo workspace. New preferences, decision criteria, comparison views, milestones and distraction logs save locally. External GitHub/calendar synchronization, scheduled notifications and AI generation remain unavailable; saving a setting does not provision a cloud service.

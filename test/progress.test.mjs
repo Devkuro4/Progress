@@ -13,7 +13,7 @@ test('local application, two members, persisted workflows and access controls', 
   let server;
   const start = async () => {
     server = spawn(process.execPath,['scripts/local.mjs'],{
-      env:{ ...process.env, PORT:'0', PROGRESS_DATA:file }, stdio:['ignore','pipe','inherit']
+      env:{ ...process.env, PORT:'0', PROGRESS_DATA:file, PROGRESS_BUILD_DIR:join(dir,'dist') }, stdio:['ignore','pipe','inherit']
     });
     const [chunk] = await once(server.stdout,'data');
     return chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];

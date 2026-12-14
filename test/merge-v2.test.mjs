@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initial,apply} from '../server/model.mjs';
+import {localAction as run,snapshot} from '../server/local-model.mjs';
+
+test('new demo tools preserve existing passwords, keep samples separate, and retain private preferences',()=>{
+ const state=initial();
+ const token=apply(state,null,'signup',{email:'demo@progress.test',password:'existing-demo-password'}).session;
+ const user=run(state,token,'profile'),hash=state.people[user.uid].hash;
+ const {spaceId}=run(state,token,'loadDemoWorkspace');
+ assert.equal(state.people[user.uid].hash,hash);
+ assert.equal(run(state,token,'currentUser').uid,user.uid);
+ const count=Object.keys(state.records).length;
+ assert.equal(run(state,token,'loadDemoWorkspace').spaceId,spaceId);
+ assert.equal(Object.keys(state.records).length,count);
+ assert.ok(snapshot(state,token,spaceId).records.some(r=>r.kind==='criterion'));
+ assert.ok(snapshot(state,token,spaceId).harbor.length);
+ const personal=snapshot(state,token,'').spaces.find(s=>s.personal).spaceId;
+ assert.equal(snapshot(state,token,personal).harbor.length,0);
+ assert.equal(snapshot(state,token,personal).sprints.length,0);
+ run(state,token,'updateUserPreferences',[user.uid,{theme:'warm',briefingTime:'9:00 AM',defaultSpaceId:personal},spaceId]);
+ assert.equal(run(state,token,'profile').preferences.theme,'warm');
+ assert.ok(snapshot(state,token,spaceId).members.every(m=>!Object.hasOwn(m,'preferences')));
+ run(state,token,'saveDistraction',[user.uid,'Phone pings','Break time',null,2]);
+ assert.equal(snapshot(state,token,personal).distractions[0].meta.count,2);
+ const other=apply(state,null,'signup',{email:'other@progress.test',password:'another-password'}).session;
+ assert.throws(()=>snapshot(state,other,spaceId),{status:403});
+ assert.equal(snapshot(state,other,'').distractions.length,0);
+ run(state,other,'loadDemoWorkspace');
+ assert.ok(snapshot(state,other,spaceId).records.length);
+ assert.equal(snapshot(state,other,spaceId).harbor.length,0);
+});

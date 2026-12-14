@@ -31,7 +31,7 @@ The browser suite uses two independent browser contexts to exercise the workflow
 
 ## Architecture
 
-- Root HTML files and `src/`: the uploaded interface, built with Vite.
+- Root HTML files: the existing original screens, preserved. `src/screens/` supplies the per-screen interactions, built with Vite; `src/lib/shell.ts` handles account and workspace loading.
 - `src/lib/localAuth.ts` and `localService.ts`: local authentication and data subscriptions.
 - `server/local-model.mjs`: local data adapter, validation, and permission checks.
 - `scripts/local-app.mjs`: local HTTP server, JSON persistence, and authenticated WebSocket rooms.
@@ -42,3 +42,11 @@ The browser suite uses two independent browser contexts to exercise the workflow
 AI generation and GitHub activity are explicitly unavailable in local mode. Basic activity briefings work without AI. Collaboration updates saved records approximately every 0.7 seconds and shares cursors and round/focus timers through local WebSockets. Changes to the same record use the most recent save. This is a single-process local server.
 
 Netlify Database, AI Gateway, and an appropriate hosted collaboration transport still need to be connected and tested before deployment. The retained Netlify function supports the earlier API and does not yet handle the new local routes. Nothing in `npm start` provisions or deploys cloud services.
+
+## Latest source merge
+
+The second uploaded ZIP adds screen modules, source comparisons, decision criteria and scores, milestones, focus/distraction tracking, preferences, audit history, and an explicit demo workspace loader. Its empty React starter, Gemini dependency, replacement single-page build, and public server binding were excluded. The twelve existing HTML files and original design export are retained unchanged. Sticky notes keep the original paper corners, tape, shadow and handwriting.
+
+Use the workspace menu's **Explore design demo workspace** to load sample shared records deliberately. Existing accounts, passwords and records are preserved. Sample private records appear only inside their demo workspace; other users cannot see them. `npm run seed:demo` also creates the demo when it is absent; stop the server before running that command.
+
+GitHub settings save a repository name; Calendar settings enable the local deadline view. Neither connects an external account or synchronizes data. Notification and advisory switches currently save preferences without scheduled delivery or AI processing. Harbor stays private in local mode. AI generation still requires the future server integration.

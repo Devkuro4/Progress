@@ -10,7 +10,7 @@ import WebSocket from 'ws';
 test('local HTTP sessions and authenticated live rooms survive restart', {timeout:60000},async t=>{
  const dir=await mkdtemp(join(tmpdir(),'progress-local-http-'));let server;
  const start=async()=>{
-  server=spawn(process.execPath,['scripts/local.mjs'],{env:{...process.env,PORT:'0',PROGRESS_DATA:join(dir,'state.json')},stdio:['ignore','pipe','inherit'],windowsHide:true});
+  server=spawn(process.execPath,['scripts/local.mjs'],{env:{...process.env,PORT:'0',PROGRESS_DATA:join(dir,'state.json'),PROGRESS_BUILD_DIR:join(dir,'dist')},stdio:['ignore','pipe','inherit'],windowsHide:true});
   const [chunk]=await once(server.stdout,'data');return chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
  };
  const stop=async()=>{if(server?.exitCode===null){const end=once(server,'exit');server.kill();await end;}};

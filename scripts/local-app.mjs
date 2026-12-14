@@ -7,9 +7,10 @@ import {WebSocketServer} from 'ws';
 import {api} from '../server/api.mjs';
 import {initial,apply} from '../server/model.mjs';
 import {localAction,access,identify,snapshot,fail} from '../server/local-model.mjs';
-await build({logLevel:'silent'});
+const root=resolve(process.env.PROGRESS_BUILD_DIR||'dist');
+await build({logLevel:'silent',build:{outDir:root}});
 const file=resolve(process.env.PROGRESS_DATA||'.progress-local.json');
-const port=Number(process.env.PORT||8888),root=resolve('dist');
+const port=Number(process.env.PORT||8888);
 const store=(write,operate)=>{
   const state=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):initial();
   const result=operate(state);
@@ -52,12 +53,19 @@ const server=createServer(async(req,res)=>{
    if(req.method!=='POST')fail(405,'Use POST.');const input=await readBody(req);
    const data=store(false,state=>snapshot(state,token,input.spaceId));if(!data.records)fail(400,'Choose a workspace.');
    const tasks=data.records.filter(r=>r.kind==='task'&&!r.done);
-   return send(res,200,{source:'Workspace activity',summary:`${tasks.length} open tasks. ${data.boards.filter(b=>!b.done).length} open brainstorms.`,nextAction:tasks[0]?`Next task: ${tasks[0].title}`:'Capture an idea or start a brainstorm.',highlights:tasks.slice(0,3).map(t=>t.title)});
+   const blockers=data.records.filter(r=>r.kind==='blocker'&&!r.done);
+   const decisions=data.records.filter(r=>r.kind==='decision'&&!r.done);
+   const boards=data.boards.filter(b=>!b.done);
+   const summary=tasks.length||blockers.length||decisions.length||boards.length
+     ? `${tasks.length} open tasks · ${blockers.length} blockers · ${decisions.length} decision options · ${boards.length} brainstorms.`
+     : 'Clean slate in this workspace. Capture a note, start a brainstorm, or plan your first sprint.';
+   return send(res,200,{source:'Workspace activity',summary,nextAction:tasks[0]?`Next task: ${tasks[0].title}`:'Capture an idea or start a brainstorm.',highlights:tasks.slice(0,3).map(t=>t.title)});
   }
   if(url.pathname==='/api/github/activity'){
    store(false,state=>identify(state,token));return send(res,503,{error:'GitHub activity is not connected in this local build. Repository settings can still be saved.'});
   }
   if(!['GET','HEAD'].includes(req.method))fail(405,'Method unavailable.');
+  if(url.pathname==='/favicon.ico')return res.writeHead(204).end();
   const path=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname),target=resolve(root,'.'+path);
   if(!target.startsWith(root+sep)||!existsSync(target)||!extname(target))return res.writeHead(404).end();
   const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
